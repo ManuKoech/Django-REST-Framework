@@ -1,0 +1,48 @@
+import requests
+from requests.auth import HTTPBasicAuth
+
+BASE_URL = "http://127.0.0.1:8000/api"
+ALICE_USER = "alice"
+ALICE_PASS = "alicepassword"
+STAFF_USER = "staff"
+STAFF_PASS = "staffpassword"
+
+ALICE_TOKEN = "replace_with_alice_token"
+STAFF_TOKEN = "replace_with_staff_token"
+
+def print_result(test_name, response):
+    print(f"\n{'='*20} {test_name} {'='*20}")
+    print("Status Code:", response.status_code)
+    try:
+        print("Response JSON:", response.json())
+    except Exception:
+        print("Response Text:", response.text)
+    print("="*60)
+
+# 1. Basic Auth Success
+r = requests.get(f"{BASE_URL}/posts/", auth=HTTPBasicAuth(ALICE_USER, ALICE_PASS))
+print_result("BASIC AUTH SUCCESS", r)
+
+# 2. Basic Auth Failure
+r = requests.get(f"{BASE_URL}/posts/", auth=HTTPBasicAuth(ALICE_USER, "wrongpassword"))
+print_result("BASIC AUTH FAILURE", r)
+
+# 3. Token Auth Success
+headers = {"Authorization": f"Token {ALICE_TOKEN}"}
+r = requests.get(f"{BASE_URL}/posts/", headers=headers)
+print_result("TOKEN AUTH SUCCESS", r)
+
+# 4. Token Auth Failure
+headers = {"Authorization": "Token invalidtoken123"}
+r = requests.get(f"{BASE_URL}/posts/", headers=headers)
+print_result("TOKEN AUTH FAILURE", r)
+
+# 5. Permission Denied - Delete as Alice
+headers = {"Authorization": f"Token {ALICE_TOKEN}"}
+r = requests.delete(f"{BASE_URL}/posts/1/", headers=headers)
+print_result("PERMISSION DENIED - DELETE AS ALICE", r)
+
+# 6. Permission Allowed - Delete as Staff
+headers = {"Authorization": f"Token {STAFF_TOKEN}"}
+r = requests.delete(f"{BASE_URL}/posts/1/", headers=headers)
+print_result("PERMISSION ALLOWED - DELETE AS STAFF", r)
